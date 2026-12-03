@@ -71,6 +71,34 @@ test('repair caches recharge the same battery once, bounded by capacity',()=>{
  a.energy=0;expect(a.recharge()).toBe(0);
 });
 
+test('depleted battery cannot consume a repair cache before life loss is processed',()=>{
+ const a=new MissionAttempt('mission');a.current='B';a.energy=0;
+ expect(a.claimRepair('R01')).toBe(false);
+ expect(a.room().repairUsed).toBe(false);
+ expect(a.room().containerUsed).toBe(false);
+ expect(a.chooseContainer('repair')).toBe(false);
+ expect(a.energy).toBe(0);
+ a.pressure!.loseLife();a.pressure!.loseLife();
+ expect(a.pressure!.deaths).toBe(1);
+ expect(a.claimRepair('R01')).toBe(false);
+});
+
+test('repair recharge records actual gain and capacity clipping per room',()=>{
+ const p=new MissionPressure(100);p.enterRoom('B');
+ p.spendTime(5000);
+ expect(p.restore(energyRules.repair)).toBe(5);
+ expect(p.energy).toBe(100);
+ expect(p.chargeGained).toBe(5);
+ expect(p.chargeClipped).toBeCloseTo(100/3-5);
+ expect(p.segments[0].gained).toBe(5);
+ expect(p.segments[0].clipped).toBeCloseTo(100/3-5);
+ expect(p.restore(energyRules.smallRepair)).toBe(0);
+ expect(p.chargeClipped).toBeCloseTo(100/3-5);
+ p.spendTime(100000);
+ expect(p.restore(energyRules.repair)).toBe(0);
+ expect(p.chargeGained).toBe(5);
+});
+
 test('D4 restores battery once and stays spent after retry',()=>{
  const c=new Campaign(newCampaign(4));c.data.points=4;
  for(const id of ['D1','D2','D3','D4'] as const)c.buy(id);

@@ -122,10 +122,18 @@ export class MissionPressure {
  }
  restore(fraction: number) {
   if(this.waitingForRetry || this.lives===0 || this.energy<=0 || !Number.isFinite(fraction) || fraction<=0)return 0;
-  const gained=Math.min(this.capacity-this.energy,this.capacity*fraction);
+  const requested=this.capacity*fraction;
+  const gained=Math.min(this.capacity-this.energy,requested);
+  if(gained<=0)return 0;
+  const clipped=requested-gained;
   this.energy+=gained;
   this.chargeGained+=gained;
-  if(this.segment){this.segment.energyOut=this.energy;this.segment.gained+=gained;}
+  this.chargeClipped+=clipped;
+  if(this.segment){
+   this.segment.energyOut=this.energy;
+   this.segment.gained+=gained;
+   this.segment.clipped+=clipped;
+  }
   return gained;
  }
  private spend(amount: number) {
